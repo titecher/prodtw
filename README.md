@@ -1,4 +1,4 @@
-# prodtw
+# Regularized Procrustes–DTW Divergence
 
 Python implementation of **normProDTW**, from
 [*Constructing Multiscale Pattern Dictionaries for Financial Time Series with a Regularized Procrustes–DTW Divergence*](https://arxiv.org/abs/2611.39245)
