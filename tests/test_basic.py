@@ -76,3 +76,26 @@ def test_normprodtw_registered(tmp_path):
     res = pt.run_dictionary(pt.from_returns(_returns(), cfg), cfg, "normprodtw", seed=1,
                             out_dir=tmp_path, verbose=False)
     assert res["prototypes"].shape == (6, cfg.normalized_length)
+
+
+def test_default_is_single_scale():
+    cfg = pt.make_config("x")
+    assert cfg.timeframe_factors == {"raw": 1}
+    scales = pt.build_multiscale(pt.from_returns(_returns(), cfg), cfg)
+    assert list(scales) == ["raw"]
+
+
+def test_multiscale_option():
+    cfg = pt.make_config("x", multiscale=True)
+    assert cfg.timeframe_factors == pt.PAPER_TIMEFRAMES
+    with pytest.raises(ValueError):
+        pt.make_config("x", timeframe_factors={"raw": 1, "agg5": 5})   # no window lengths for agg5
+
+
+def test_run_saves_figures(tmp_path):
+    cfg = pt.make_config("x", profile="debug", compute_backend="cpu", n_clusters=6,
+                         debug_assignment_cap=300, standardize="train")
+    res = pt.run_dictionary(pt.from_returns(_returns(), cfg), cfg, "normprodtw", seed=1,
+                            out_dir=tmp_path, verbose=False)
+    assert (tmp_path / "dictionary.png").exists() and (tmp_path / "assignment.png").exists()
+    assert set(res["occurrences"]["timeframe"]) == {"raw"}

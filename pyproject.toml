@@ -16,6 +16,7 @@ dependencies = [
     "numba>=0.58",
     "tqdm",
     "pyarrow",
+    "matplotlib",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -25,7 +26,6 @@ classifiers = [
 
 [project.optional-dependencies]
 gpu = ["cupy-cuda12x"]
-plot = ["matplotlib"]
 dev = ["pytest", "build", "twine"]
 
 [project.urls]

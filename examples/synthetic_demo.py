@@ -13,12 +13,8 @@ for _ in range(120):                                   # plant V-shapes and tren
     r[s:s + m] += rng.choice([-1, 1]) * shape * 3e-5
 idx = pd.date_range("2024-01-01", periods=n, freq="min")
 
-cfg = pt.make_config(
-    "synthetic", "", profile="debug", compute_backend="cpu", standardize="train",
-    n_clusters=12, debug_assignment_cap=2_000,
-    timeframe_factors={"1m": 1, "5m": 5, "15m": 15, "1h": 60},
-    window_lengths={"1m": (30, 60, 120), "5m": (12, 24, 48), "15m": (12, 24), "1h": (8, 12)},
-)
+cfg = pt.make_config("synthetic", profile="debug", compute_backend="cpu", standardize="train",
+                     n_clusters=12, debug_assignment_cap=2_000)     # one scale; windows 32-256
 base = pt.from_returns(pd.Series(r, index=idx), cfg)
 res = pt.run_dictionary(base, cfg, "normprodtw", seed=1, out_dir="runs/synthetic", overwrite=True, verbose=False)
 

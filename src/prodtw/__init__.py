@@ -1,6 +1,8 @@
 """Pro-DTW: regularised Procrustes dynamic time warping for multiscale time-series pattern dictionaries."""
 from .core import (
     METHODS,
+    PAPER_TIMEFRAMES,
+    PAPER_WINDOW_LENGTHS,
     PROFILES,
     DistanceEngine,
     MethodSpec,
@@ -17,11 +19,13 @@ from .core import (
     load_run,
     make_config,
     make_surrogate,
+    market_config,
     run_dictionary,
     split_bar_range,
     standardize_returns,
     tokenization_stats,
     tokenize_segment,
 )
+from .plotting import plot_assignment, plot_dictionary
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

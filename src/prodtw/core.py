@@ -61,19 +61,10 @@ class PatternConfig:
     time_col: str | None = None
     base_minutes: int = 1
 
-    # Timeframe labels are observation counts (paper: "1D" = 1,440 rows).
-    timeframe_factors: dict = field(default_factory=lambda: {
-        "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1D": 1440,
-    })
-    window_lengths: dict = field(default_factory=lambda: {
-        "1m": (30, 60, 120, 240, 480, 960),
-        "5m": (12, 24, 48, 96, 192, 384),
-        "15m": (12, 24, 48, 96, 192),
-        "30m": (12, 24, 48, 96),
-        "1h": (12, 24, 48, 96),
-        "4h": (8, 16, 32, 64),
-        "1D": (8, 16, 32, 64),
-    })
+    # Default: one scale only (the series as given); windows of several lengths slide over it.
+    # Aggregated timeframes are built only when asked for (multiscale=True or your own dict).
+    timeframe_factors: dict = field(default_factory=lambda: {"raw": 1})
+    window_lengths: dict = field(default_factory=lambda: {"raw": (32, 64, 128, 256)})
     fit_stride_ratio: float = 0.50
     assignment_stride_ratio: float = 0.20
     normalized_length: int = 64
@@ -130,6 +121,18 @@ class PatternConfig:
     debug_assignment_cap: int = 3_000   # per split, debug only
 
 
+# Multiscale setting of the paper: labels are observation counts ("1D" = 1,440 one-minute rows).
+PAPER_TIMEFRAMES = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1D": 1440}
+PAPER_WINDOW_LENGTHS = {
+    "1m": (30, 60, 120, 240, 480, 960),
+    "5m": (12, 24, 48, 96, 192, 384),
+    "15m": (12, 24, 48, 96, 192),
+    "30m": (12, 24, 48, 96),
+    "1h": (12, 24, 48, 96),
+    "4h": (8, 16, 32, 64),
+    "1D": (8, 16, 32, 64),
+}
+
 PROFILES = {
     # quick smoke test
     "debug": dict(max_fit_candidates=900, dictionary_max_iter=3, minimum_dictionary_iter=1,
@@ -145,10 +148,25 @@ PROFILES = {
 }
 
 
-def make_config(market: str, input_path: str, profile: str = "paper", **overrides) -> PatternConfig:
+def make_config(market: str, input_path: str = "", profile: str = "paper",
+                multiscale: bool = False, **overrides) -> PatternConfig:
+    """Build a PatternConfig.
+
+    multiscale=False (default): no aggregation; windows of ``window_lengths["raw"]`` slide over
+    the series as given. multiscale=True: the paper's seven aggregated timeframes (1m ... 1D).
+    Passing ``timeframe_factors`` / ``window_lengths`` yourself overrides both.
+    """
     cfg = PatternConfig(market=market, input_path=str(input_path), run_profile=profile)
     cfg = replace(cfg, **PROFILES[profile])
-    return replace(cfg, **overrides) if overrides else cfg
+    if multiscale:
+        cfg = replace(cfg, timeframe_factors=dict(PAPER_TIMEFRAMES),
+                      window_lengths=dict(PAPER_WINDOW_LENGTHS))
+    if overrides:
+        cfg = replace(cfg, **overrides)
+    missing = [tf for tf in cfg.timeframe_factors if tf not in cfg.window_lengths]
+    if missing:
+        raise ValueError(f"window_lengths has no entry for timeframe(s) {missing}")
+    return cfg
 
 
 # ---------------------------------------------------------------------------
@@ -1387,10 +1405,24 @@ def threshold_sweep(occ: pd.DataFrame, prototypes, cfg, quantiles=(0.80, 0.85, 0
 # ---------------------------------------------------------------------------
 def run_dictionary(base: pd.DataFrame, cfg: PatternConfig, method: str, seed: int,
                    out_dir: str | Path, overwrite: bool = False, verbose: bool = True,
-                   assignment_cache: dict | None = None) -> dict:
+                   assignment_cache: dict | None = None, plot: bool = True) -> dict:
+    """Fit the dictionary, assign every window, save the results in ``out_dir``.
+
+    plot=True also draws the dictionary and its assignment to the Test period, saves them as
+    ``dictionary.png`` / ``assignment.png`` in ``out_dir`` and shows them (in notebooks).
+    """
     out_dir = Path(out_dir)
     if (out_dir / "metrics.json").exists() and not overwrite:
-        return load_run(out_dir)
+        res = load_run(out_dir)
+    else:
+        res = _fit_and_assign(base, cfg, method, seed, out_dir, verbose, assignment_cache)
+    if plot:
+        from .plotting import _plot_run
+        _plot_run(res, base)
+    return res
+
+
+def _fit_and_assign(base, cfg, method, seed, out_dir, verbose, assignment_cache) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     spec = METHODS[method]
     engine = DistanceEngine(spec, cfg)
@@ -1613,7 +1645,7 @@ def default_markets(data_dir: str | Path) -> dict:
 def market_config(market: str, data_dir: str | Path, profile: str = "paper", **overrides) -> PatternConfig:
     m = dict(default_markets(data_dir)[market])
     m.pop("expected_rows", None)
-    return make_config(market, profile=profile, **m, **overrides)
+    return make_config(market, profile=profile, multiscale=True, **m, **overrides)
 
 
 def run_dir(project_dir: str | Path, market: str, dataset: str, method: str, seed: int,
