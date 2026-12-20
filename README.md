@@ -1,16 +1,22 @@
 # prodtw
 
-Regularised Procrustes Dynamic Time Warping (Pro-DTW) for building multiscale
-pattern dictionaries from financial time series.
+Python implementation of **normProDTW**, from
+[*Constructing Multiscale Pattern Dictionaries for Financial Time Series with a Regularized Procrustes–DTW Divergence*](https://arxiv.org/abs/2611.39245)
+(Tamura & Maskawa, 2026).
+normProDTW compares price-path shapes after amplitude normalisation, time warping, up/down flipping and
+regularised Procrustes alignment (scale, rotation, shift). With it, the package learns, without labels, a
+dictionary of recurring shapes shared across timeframes, and describes a series as occurrences of those
+shapes (element, orientation, timeframe, duration, range).
 
-From a 1-D series of log returns, `prodtw`
+<p align="center"><img src="docs/images/dictionary_nikkei.png" width="560" alt="Learned dictionary"></p>
 
-1. cuts sliding windows at several timeframes (1m, 5m, 1h, ...),
-2. learns a dictionary of K recurring shapes (k-medoids under Pro-DTW, which
-   allows bounded scaling, rotation, translation, time warping and up/down inversion),
-3. assigns every window to its nearest shape and accepts or rejects the match with
-   a threshold set on a validation period,
-4. reports coverage and turns a period into a sequence of non-overlapping pattern tokens.
+*Dictionary learned on Nikkei 225 (K = 30). Each panel is one element (black), its aligned occurrences
+(light blue) and their mean (dark blue); the title gives its up/down sequence and number of occurrences.*
+
+<p align="center"><img src="docs/images/assignment_nikkei.png" width="760" alt="Dictionary applied to a series"></p>
+
+*The same dictionary applied to four Nikkei test days. Top: cumulative return. Bottom: element assigned at
+each timeframe (1m to 4h); blue = as in the dictionary, red = flipped. Both figures are from the paper.*
 
 > Status: experimental (0.1.x). The API may change.
 
@@ -31,7 +37,7 @@ r = pd.Series(log_returns, index=timestamps)      # 1-D log returns, equally spa
 
 cfg = pt.make_config("my_series", "", standardize="train", n_clusters=30)
 base = pt.from_returns(r, cfg)                    # or pt.load_market_data(cfg) for a CSV
-res = pt.run_dictionary(base, cfg, method="prodtw", seed=1, out_dir="runs/demo")
+res = pt.run_dictionary(base, cfg, method="normprodtw", seed=1, out_dir="runs/demo")
 
 res["prototypes"]          # ndarray (K, 64): the dictionary
 res["occurrences"]         # DataFrame: one row per window (pattern_id, distance, margin, orientation, accepted, ...)
@@ -61,7 +67,7 @@ pt.describe_prototypes(res["prototypes"])   # ["up-down", "down-up-down", ...]
 | `compute_backend` | `"auto"` | `"cpu"`, `"gpu"`, `"auto"` |
 | `profile` | `"paper"` | `"debug"`, `"compare"`, `"paper"` presets |
 
-Methods (`run_dictionary(method=...)`): `prodtw` (proposed), baselines `dtw`, `dtw_inv`,
+Methods (`run_dictionary(method=...)`): `normprodtw` (the paper's method), `prodtw` (without amplitude normalisation), baselines `dtw`, `dtw_inv`,
 `zdtw_inv`, `zeuclid_inv`, `kshape`, `zsbd_inv`, ablations `prodtw_noreg`, `prodtw_noinv`,
 `prodtw_nostrat`, `procrustes_only`.
 
@@ -75,4 +81,20 @@ Methods (`run_dictionary(method=...)`): `prodtw` (proposed), baselines `dtw`, `d
 pip install -e ".[dev]"
 pytest
 python -m build
+```
+
+## Citation
+
+If you use this package, please cite:
+
+```bibtex
+@misc{tamura2026prodtw,
+  title         = {Constructing Multiscale Pattern Dictionaries for Financial Time Series
+                   with a Regularized Procrustes--DTW Divergence},
+  author        = {Tamura, Koutarou and Maskawa, Jun-ichi},
+  year          = {2026},
+  eprint        = {2611.39245},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2611.39245}
+}
 ```

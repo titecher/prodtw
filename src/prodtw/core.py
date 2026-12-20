@@ -169,7 +169,11 @@ class MethodSpec:
 
 
 METHODS: dict[str, MethodSpec] = {s.name: s for s in [
-    MethodSpec("prodtw", "prodtw", description="Proposed: regularised Procrustes-DTW + inversion"),
+    MethodSpec("normprodtw", "prodtw", znorm=True,
+               description="normProDTW (Tamura & Maskawa, arXiv:2611.39245): amplitude normalisation "
+                           "+ regularised Procrustes-DTW + inversion"),
+    MethodSpec("zprodtw_inv", "prodtw", znorm=True, description="Same as normprodtw (earlier name)"),
+    MethodSpec("prodtw", "prodtw", description="Regularised Procrustes-DTW + inversion, no amplitude normalisation"),
     # baselines
     MethodSpec("dtw", "dtw", allow_inversion=False, canonicalize=False,
                description="Paper baseline: DTW with Sakoe-Chiba band, no inversion"),

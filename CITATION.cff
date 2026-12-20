@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "prodtw"
+authors:
+  - family-names: Tamura
+    given-names: Koutarou
+preferred-citation:
+  type: article
+  title: "Constructing Multiscale Pattern Dictionaries for Financial Time Series with a Regularized Procrustes–DTW Divergence"
+  authors:
+    - family-names: Tamura
+      given-names: Koutarou
+    - family-names: Maskawa
+      given-names: Jun-ichi
+  year: 2026
+  identifiers:
+    - type: other
+      value: "arXiv:2611.39245"
+  url: "https://arxiv.org/abs/2611.39245"

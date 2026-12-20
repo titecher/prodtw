@@ -68,3 +68,11 @@ def test_distance_identity_and_inversion():
     flip = eng.pairs(x, -x)
     assert np.all(same[:, 0] < 1e-3)
     assert np.all(flip[:, 0] < 1e-3) and np.all(flip[:, 1] == -1)
+
+
+def test_normprodtw_registered(tmp_path):
+    assert pt.METHODS["normprodtw"].znorm and pt.METHODS["normprodtw"].kernel == "prodtw"
+    cfg = _cfg(standardize="train")
+    res = pt.run_dictionary(pt.from_returns(_returns(), cfg), cfg, "normprodtw", seed=1,
+                            out_dir=tmp_path, verbose=False)
+    assert res["prototypes"].shape == (6, cfg.normalized_length)

@@ -20,7 +20,7 @@ cfg = pt.make_config(
     window_lengths={"1m": (30, 60, 120), "5m": (12, 24, 48), "15m": (12, 24), "1h": (8, 12)},
 )
 base = pt.from_returns(pd.Series(r, index=idx), cfg)
-res = pt.run_dictionary(base, cfg, "prodtw", seed=1, out_dir="runs/synthetic", overwrite=True, verbose=False)
+res = pt.run_dictionary(base, cfg, "normprodtw", seed=1, out_dir="runs/synthetic", overwrite=True, verbose=False)
 
 print("dictionary:", res["prototypes"].shape)
 print(pt.describe_prototypes(res["prototypes"]))
