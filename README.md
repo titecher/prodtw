@@ -8,6 +8,8 @@ regularised Procrustes alignment (scale, rotation, shift). With it, the package 
 dictionary of recurring shapes shared across timeframes, and describes a series as occurrences of those
 shapes (element, orientation, timeframe, duration, range).
 
+talk @ "The 3rd IEEE International Workshop on Large Language Models for Finance"
+
 <p align="center"><img src="docs/images/dictionary_nikkei.png" width="560" alt="Learned dictionary"></p>
 
 *Dictionary learned on Nikkei 225 (K = 30). Each panel is one element (black), its aligned occurrences
